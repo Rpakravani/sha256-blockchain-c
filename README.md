@@ -1,71 +1,90 @@
 # Simple Blockchain in C
 
-A lightweight, from-scratch implementation of a blockchain and proof-of-work mining engine written in C. The project demonstrates cryptographic block chaining, SHA-256 hashing via OpenSSL, nonce-based proof-of-work mining, and full chain integrity verification.
+A lightweight blockchain with proof-of-work mining, written in C. Blocks are hashed with SHA-256 through OpenSSL, linked by their hashes, and checked by a full chain verifier.
 
 ## Features
 
-- **SHA-256 Block Hashing**: Uses OpenSSL's `libcrypto` to hash each block's core data.
-- **Proof-of-Work (Mining)**: Iterates over a 32-bit nonce until the resulting block hash is less than or equal to a configured difficulty target.
-- **Chain Linking**: Each block stores the hash of the previous block (`p_hash`), starting with a zeroed hash for the genesis block.
-- **Integrity Verification**: Validates:
-  - Recalculated block hashes against stored hashes
-  - Previous-hash linkage between consecutive blocks
-  - Compliance with the configured difficulty target
-- **Memory Safe**: Clean memory management with no leaks or undefined behavior.
+- **SHA-256 block hashing** using OpenSSL's `libcrypto`
+- **Proof-of-work mining** that searches a 32-bit nonce until the block hash meets a difficulty target
+- **Chain linking**, with each block storing the hash of the block before it
+- **Chain verification** that detects altered blocks, broken links, and hashes that miss the target
 
+## Project Structure
 
-
+```text
 .
 ├── CMakeLists.txt
 ├── README.md
 ├── include/
-│   └── blockchain.h      # Core data structures and public API
+│   └── blockchain.h    # Data structures and public API
 └── src/
-    └── blockchain.c      # Blockchain initialization, mining, and verification
+    └── blockchain.c    # Initialization, mining, and verification
+```
 
-## Core Data Structures
+## Build
 
-Each block consists of a block_core (the data that is hashed) and the resulting hash:
+### Requirements
 
-- index: Sequential block number starting at 0.
-- timestamp: Creation time using clock_gettime(CLOCK_REALTIME, ...).
-- data: Fixed-size payload (DATA_SIZE bytes).
-- p_hash: SHA-256 digest of the previous block (zeroed for the first block).
-- nonce: 32-bit integer adjusted during mining to satisfy the difficulty target.
-- hash: SHA-256 digest of the current block_core.
-
-Build
-
-Requirements:
-- C compiler (clang or gcc)
+- C compiler (`clang` or `gcc`)
 - CMake 3.10+
-- OpenSSL (libcrypto)
+- OpenSSL (`libcrypto`)
 
-Compile:
+### Compile
+
+```bash
 mkdir build
 cd build
 cmake ..
 make
+```
 
-Usage
+## API
 
-The library exposes three core functions:
-
+```c
 int bc_init(struct blockchain *bc, unsigned char difficulty[SHA256_DIGEST_LENGTH]);
 int bc_add_block(struct blockchain *bc, const unsigned char data[DATA_SIZE]);
 int bc_verify(struct blockchain *bc);
+```
 
-Initialization:
-bc_init() clears the blockchain state and optionally sets a 32-byte difficulty target. If difficulty is NULL (or all zeros), no proof-of-work constraint is applied.
+| Function | Description |
+| --- | --- |
+| `bc_init` | Clears the blockchain and sets the 32-byte difficulty target. If `difficulty` is `NULL` or all zeros, no proof-of-work is required. |
+| `bc_add_block` | Builds a new block, links it to the previous one, and mines it. |
+| `bc_verify` | Checks the whole chain. Returns `0` if it is valid and `-1` if it is not. |
 
-Adding and Mining Blocks:
-bc_add_block() constructs a new block core, copies the previous block's hash, and increments nonce from 0 until the computed SHA-256 hash satisfies the difficulty condition.
+### Example
 
-Verification:
-bc_verify() walks the chain and returns 0 if every block's hash, previous-hash link, and difficulty target is valid; otherwise it returns -1.
+```c
+#include <stdio.h>
+#include "blockchain.h"
 
-How It Works:
-1. Block creation: index, timestamp, data, and p_hash are populated.
-2. Mining: The block core is hashed repeatedly with increasing nonce values.
-3. Difficulty comparison: The 32-byte SHA-256 digest is compared byte-by-byte against the target digest.
-4. Verification: Recomputing every block's hash confirms that no data, nonce, or previous hash has been altered.
+int main(void) {
+    static struct blockchain bc;
+    unsigned char data[DATA_SIZE] = "hello";
+
+    bc_init(&bc, NULL);
+    bc_add_block(&bc, data);
+
+    printf("%s\n", bc_verify(&bc) == 0 ? "valid" : "invalid");
+    return 0;
+}
+```
+
+## Block Layout
+
+Each block holds a `block_core`, which is the data that gets hashed, and the resulting `hash`.
+
+| Field | Description |
+| --- | --- |
+| `index` | Block number, starting at 0 |
+| `timestamp` | Creation time from `clock_gettime(CLOCK_REALTIME, ...)` |
+| `data` | Fixed-size payload of `DATA_SIZE` bytes |
+| `p_hash` | Hash of the previous block, or all zeros for the first block |
+| `nonce` | 32-bit value adjusted during mining |
+| `hash` | SHA-256 digest of the `block_core` |
+
+## How It Works
+
+1. **Create:** The block's index, timestamp, data, and previous hash are filled in.
+2. **Mine:** The nonce starts at 0 and increases until the block's hash is less than or equal to the difficulty target, compared byte by byte.
+3. **Verify:** Every block is rehashed and compared with its stored hash. Its link to the previous block and its difficulty target are checked too.
