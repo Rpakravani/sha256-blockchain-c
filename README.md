@@ -13,9 +13,8 @@ A lightweight, from-scratch implementation of a blockchain and proof-of-work min
   - Compliance with the configured difficulty target
 - **Memory Safe**: Clean memory management with no leaks or undefined behavior.
 
-## Project Structure
 
-```text
+
 .
 ├── CMakeLists.txt
 ├── README.md
@@ -24,7 +23,7 @@ A lightweight, from-scratch implementation of a blockchain and proof-of-work min
 └── src/
     └── blockchain.c      # Blockchain initialization, mining, and verification
 
-Core Data Structures
+## Core Data Structures
 
 Each block consists of a block_core (the data that is hashed) and the resulting hash:
 
