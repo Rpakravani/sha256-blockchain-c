@@ -38,6 +38,18 @@ cmake ..
 make
 ```
 
+### Run the demo
+
+```bash
+./blockchain
+```
+
+The demo mines two blocks, then verifies the chain:
+
+```text
+Chain is valid
+```
+
 ## API
 
 ```c
