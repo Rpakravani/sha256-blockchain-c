@@ -1,0 +1,16 @@
+**/.DS_Store
+**/*.o
+**/*.exe
+**/tags
+**/build
+**/a.out
+**/.vscode
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache
+**/*.log
+**/*.log.*
+**/*.err
+**/core
+**/core.*
+**/vgcore.*
